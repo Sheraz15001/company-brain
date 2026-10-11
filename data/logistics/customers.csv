@@ -1,0 +1,11 @@
+﻿customer_id;customer_name;city;industry;service_tier
+CUST-001;NordBau Technik GmbH;Hamburg;Construction;A
+CUST-002;Hanseatic Retail AG;Bremen;Retail;A
+CUST-003;Elbe Medical Supply GmbH;Lübeck;Healthcare;A
+CUST-004;Westfalen Maschinenbau KG;Dortmund;Manufacturing;B
+CUST-005;Baltic Home Stores GmbH;Kiel;Retail;B
+CUST-006;Alster Food Service GmbH;Hamburg;Food Service;B
+CUST-007;Meyer Industrial Parts GmbH;Hannover;Manufacturing;B
+CUST-008;Rheinland Office Systems AG;Köln;Office Equipment;C
+CUST-009;Ostsee Hospitality Group;Rostock;Hospitality;C
+CUST-010;Weser Energy Solutions GmbH;Bremen;Energy;C

@@ -1,0 +1,4 @@
+﻿warehouse_id;warehouse_name;city;capacity_pallets;manager
+WH-HAM;Hamburg Central DC;Hamburg;2200;Lena Hoffmann
+WH-BRE;Bremen Cross-Dock;Bremen;1400;Jonas Weber
+WH-HAN;Hannover Regional Hub;Hannover;1100;Mira Scholz

@@ -1,0 +1,51 @@
+﻿product_id;product_name;category;unit_cost;unit_price;reorder_level
+PKG-001;Packaging Materials Item 01;Packaging Materials;270.72;26.01;50
+PKG-002;Packaging Materials Item 02;Packaging Materials;107.39;99.3;20
+PKG-003;Packaging Materials Item 03;Packaging Materials;286.15;580.99;20
+PKG-004;Packaging Materials Item 04;Packaging Materials;250.46;30.34;20
+PKG-005;Packaging Materials Item 05;Packaging Materials;96.52;333.43;20
+PKG-006;Packaging Materials Item 06;Packaging Materials;238.36;468.25;80
+PKG-007;Packaging Materials Item 07;Packaging Materials;97.26;387.13;20
+PKG-008;Packaging Materials Item 08;Packaging Materials;320.15;112.18;80
+PKG-009;Packaging Materials Item 09;Packaging Materials;146.86;109.51;50
+PKG-010;Packaging Materials Item 10;Packaging Materials;48.32;253.15;50
+SPARE-011;Spare Parts Item 11;Spare Parts;356.86;396.38;20
+SPARE-012;Spare Parts Item 12;Spare Parts;308.11;353.19;80
+SPARE-013;Spare Parts Item 13;Spare Parts;38.62;197.63;50
+SPARE-014;Spare Parts Item 14;Spare Parts;245.02;460.93;20
+SPARE-015;Spare Parts Item 15;Spare Parts;279.76;504.76;20
+SPARE-016;Spare Parts Item 16;Spare Parts;360.1;564.55;80
+SPARE-017;Spare Parts Item 17;Spare Parts;121.08;416.84;50
+SPARE-018;Spare Parts Item 18;Spare Parts;73.34;237.37;50
+SPARE-019;Spare Parts Item 19;Spare Parts;296.55;447.47;20
+SPARE-020;Spare Parts Item 20;Spare Parts;258.18;119.53;30
+ELEC-021;Electrical Components Item 21;Electrical Components;73.65;252.85;30
+ELEC-022;Electrical Components Item 22;Electrical Components;289.43;549.43;20
+ELEC-023;Electrical Components Item 23;Electrical Components;100.83;30.54;50
+ELEC-024;Electrical Components Item 24;Electrical Components;172.08;52.36;50
+ELEC-025;Electrical Components Item 25;Electrical Components;94.03;329.51;80
+ELEC-026;Electrical Components Item 26;Electrical Components;65.15;99.36;50
+ELEC-027;Electrical Components Item 27;Electrical Components;315.26;284.2;80
+ELEC-028;Electrical Components Item 28;Electrical Components;155.87;648.29;30
+ELEC-029;Electrical Components Item 29;Electrical Components;216.94;68.18;20
+ELEC-030;Electrical Components Item 30;Electrical Components;362.5;107.82;30
+TOOLS-031;Tools & Equipment Item 31;Tools & Equipment;333.92;280.18;20
+TOOLS-032;Tools & Equipment Item 32;Tools & Equipment;165.29;391.37;80
+TOOLS-033;Tools & Equipment Item 33;Tools & Equipment;225.05;631.49;20
+TOOLS-034;Tools & Equipment Item 34;Tools & Equipment;287.64;83.31;50
+TOOLS-035;Tools & Equipment Item 35;Tools & Equipment;324.2;227.71;50
+TOOLS-036;Tools & Equipment Item 36;Tools & Equipment;185.99;300.38;50
+TOOLS-037;Tools & Equipment Item 37;Tools & Equipment;408.36;497.66;20
+TOOLS-038;Tools & Equipment Item 38;Tools & Equipment;366.39;201.0;30
+TOOLS-039;Tools & Equipment Item 39;Tools & Equipment;69.28;498.01;20
+TOOLS-040;Tools & Equipment Item 40;Tools & Equipment;253.96;322.71;20
+SAFETY-041;Safety Equipment Item 41;Safety Equipment;390.65;572.38;50
+SAFETY-042;Safety Equipment Item 42;Safety Equipment;105.13;164.16;20
+SAFETY-043;Safety Equipment Item 43;Safety Equipment;41.46;321.03;20
+SAFETY-044;Safety Equipment Item 44;Safety Equipment;410.89;350.93;30
+SAFETY-045;Safety Equipment Item 45;Safety Equipment;59.15;314.18;30
+SAFETY-046;Safety Equipment Item 46;Safety Equipment;115.73;568.36;80
+SAFETY-047;Safety Equipment Item 47;Safety Equipment;405.25;604.5;30
+SAFETY-048;Safety Equipment Item 48;Safety Equipment;301.16;265.36;50
+SAFETY-049;Safety Equipment Item 49;Safety Equipment;187.37;341.25;20
+SAFETY-050;Safety Equipment Item 50;Safety Equipment;108.63;50.98;20
