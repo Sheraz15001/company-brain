@@ -1,0 +1,26 @@
+{
+  "as_of": "2026-09-30",
+  "synthetic": true,
+  "generator_seed": 41726,
+  "row_counts": {
+    "customers": 320,
+    "products": 40,
+    "quotes": 5200,
+    "quote_lines": 10371,
+    "orders": 2960,
+    "order_lines": 5821,
+    "shipments": 2942,
+    "invoices": 2942,
+    "payments": 2570,
+    "support_tickets": 259,
+    "campaign_spend": 105,
+    "sales_targets": 126
+  },
+  "quoted_net_eur": 45394078.52,
+  "booked_net_eur": 26230786.46,
+  "invoiced_net_eur": 26087984.4,
+  "open_receivables_eur": 4682389.75,
+  "paid_eur": 26362311.99,
+  "on_time_delivery_rate": 0.7665,
+  "quote_win_rate_decided_only": 0.6685
+}

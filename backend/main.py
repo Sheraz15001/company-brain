@@ -5,9 +5,11 @@ import pandas as pd
 import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from sales_demo_router import router as sales_router
 
 
 app = FastAPI(title="Company Brain API")
+app.include_router(sales_router)
 
 
 # --------------------------------------------------

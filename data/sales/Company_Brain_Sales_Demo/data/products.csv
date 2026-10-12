@@ -1,0 +1,41 @@
+sku,product_name,family,unit,list_price_eur,standard_cost_eur,vat_rate,active
+SKU-101,Euro pallet,Pallet and transport,piece,37.5,23.84,0.19,1
+SKU-102,Reusable pallet,Pallet and transport,piece,38.14,28.07,0.19,1
+SKU-103,Export pallet,Pallet and transport,piece,34.77,21.98,0.19,1
+SKU-104,Pallet collar,Pallet and transport,piece,11.03,8.51,0.19,1
+SKU-105,Pallet lid,Pallet and transport,piece,35.06,25.91,0.19,1
+SKU-106,Anti-slip mat,Pallet and transport,piece,23.91,16.97,0.19,1
+SKU-107,Corner guard,Pallet and transport,piece,33.23,23.16,0.19,1
+SKU-108,Stretch wrap,Pallet and transport,piece,12.1,8.04,0.19,1
+SKU-109,Strapping roll,Pallet and transport,piece,53.81,33.13,0.19,1
+SKU-110,Load net,Pallet and transport,piece,43.01,29.49,0.19,1
+SKU-201,Folding crate,Industrial packaging,piece,19.46,12.17,0.19,1
+SKU-202,Returnable tote,Industrial packaging,piece,30.66,16.96,0.19,1
+SKU-203,ESD container,Industrial packaging,piece,13.62,10.01,0.19,1
+SKU-204,Cardboard box M,Industrial packaging,piece,2.5,1.79,0.19,1
+SKU-205,Cardboard box L,Industrial packaging,piece,9.67,5.57,0.19,1
+SKU-206,Foam insert,Industrial packaging,piece,7.34,3.63,0.19,1
+SKU-207,Protective sleeve,Industrial packaging,piece,57.74,40.11,0.19,1
+SKU-208,Divider set,Industrial packaging,piece,44.01,33.1,0.19,1
+SKU-209,Sealing tape,Industrial packaging,piece,73.86,39.61,0.19,1
+SKU-210,Shipping label,Industrial packaging,piece,38.38,19.4,0.19,1
+SKU-301,Pick-and-pack,Logistics service,service,187.71,133.84,0.19,1
+SKU-302,Cross-docking,Logistics service,service,64.09,35.09,0.19,1
+SKU-303,Pallet storage,Logistics service,service,88.67,54.88,0.19,1
+SKU-304,Express handling,Logistics service,service,54.53,31.91,0.19,1
+SKU-305,Reverse logistics,Logistics service,service,101.54,55.75,0.19,1
+SKU-306,Quality inspection,Logistics service,service,90.04,60.94,0.19,1
+SKU-307,Label application,Logistics service,service,35.83,26.17,0.19,1
+SKU-308,Order consolidation,Logistics service,service,96.39,73.46,0.19,1
+SKU-309,Shipment preparation,Logistics service,service,213.65,102.83,0.19,1
+SKU-310,Inventory count,Logistics service,service,110.4,60.41,0.19,1
+SKU-401,Shelf bin,Warehouse supplies,piece,33.84,24.38,0.19,1
+SKU-402,Rack guard,Warehouse supplies,piece,80.02,55.23,0.19,1
+SKU-403,Floor marker,Warehouse supplies,piece,65.9,38.11,0.19,1
+SKU-404,Barcode label,Warehouse supplies,piece,115.48,60.98,0.19,1
+SKU-405,Hand scanner stand,Warehouse supplies,piece,90.34,63.39,0.19,1
+SKU-406,Pallet jack wheel,Warehouse supplies,piece,119.18,92.88,0.19,1
+SKU-407,Packing station mat,Warehouse supplies,piece,26.51,15.51,0.19,1
+SKU-408,Safety barrier,Warehouse supplies,piece,74.96,56.8,0.19,1
+SKU-409,Dunnage bag,Warehouse supplies,piece,85.97,57.42,0.19,1
+SKU-410,Document pouch,Warehouse supplies,piece,30.21,17.47,0.19,1
