@@ -66,14 +66,38 @@ export default function Logistics() {
   }
 
   const kpis = [
-    ["On-time delivery", dashboard.kpis.on_time_delivery],
-    ["Delayed shipments", dashboard.kpis.delayed_shipments],
-    ["At-risk shipments", dashboard.kpis.at_risk_shipments],
-    ["Open shipments", dashboard.kpis.open_shipments],
-    ["Average lead time", dashboard.kpis.average_lead_time],
-    ["Total orders", dashboard.kpis.total_orders],
-    ["Transport cost", dashboard.kpis.transport_cost],
-    ["Low-stock items", dashboard.kpis.low_stock_items],
+    [
+      "On-time delivery",
+      dashboard.kpis.on_time_delivery,
+    ],
+    [
+      "Delayed shipments",
+      dashboard.kpis.delayed_shipments,
+    ],
+    [
+      "At-risk shipments",
+      dashboard.kpis.at_risk_shipments,
+    ],
+    [
+      "Open shipments",
+      dashboard.kpis.open_shipments,
+    ],
+    [
+      "Average lead time",
+      dashboard.kpis.average_lead_time,
+    ],
+    [
+      "Total orders",
+      dashboard.kpis.total_orders,
+    ],
+    [
+      "Transport cost",
+      dashboard.kpis.transport_cost,
+    ],
+    [
+      "Low-stock items",
+      dashboard.kpis.low_stock_items,
+    ],
   ];
 
   const deliveryStatusData = {
@@ -85,8 +109,6 @@ export default function Logistics() {
           "#16a34a",
           "#f59e0b",
           "#2563eb",
-          "#64748b",
-          "#dc2626",
         ],
         borderWidth: 0,
       },
@@ -99,9 +121,8 @@ export default function Logistics() {
       {
         data: dashboard.inventory_status.values,
         backgroundColor: [
+          "#dc2626",
           "#16a34a",
-          "#f59e0b",
-          "#64748b",
         ],
         borderWidth: 0,
       },
@@ -115,7 +136,8 @@ export default function Logistics() {
         label: "On-time delivery %",
         data: dashboard.monthly_delivery.on_time,
         borderColor: "#2563eb",
-        backgroundColor: "rgba(37, 99, 235, 0.12)",
+        backgroundColor:
+          "rgba(37, 99, 235, 0.12)",
         fill: true,
         tension: 0.35,
       },
@@ -123,7 +145,8 @@ export default function Logistics() {
         label: "Delayed delivery %",
         data: dashboard.monthly_delivery.delayed,
         borderColor: "#f97316",
-        backgroundColor: "rgba(249, 115, 22, 0.10)",
+        backgroundColor:
+          "rgba(249, 115, 22, 0.10)",
         fill: true,
         tension: 0.35,
       },
@@ -136,24 +159,20 @@ export default function Logistics() {
       {
         label: "Delayed shipments",
         data: dashboard.delay_reasons.values,
-        backgroundColor: [
-          "#2563eb",
-          "#7c3aed",
-          "#f59e0b",
-          "#ef4444",
-          "#14b8a6",
-        ],
+        backgroundColor: "#7c3aed",
         borderRadius: 6,
       },
     ],
   };
 
   const topCustomersData = {
-    labels: dashboard.top_delayed_customers.labels,
+    labels:
+      dashboard.top_delayed_customers.labels,
     datasets: [
       {
         label: "Delayed deliveries",
-        data: dashboard.top_delayed_customers.values,
+        data:
+          dashboard.top_delayed_customers.values,
         backgroundColor: "#dc2626",
         borderRadius: 6,
       },
@@ -188,17 +207,29 @@ export default function Logistics() {
     },
   };
 
+  const horizontalBarOptions = {
+    ...chartOptions,
+    indexAxis: "y",
+    scales: {
+      x: {
+        beginAtZero: true,
+      },
+    },
+  };
+
   return (
-    <>
+    <div className="logistics-page">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Operations overview</p>
+          <p className="eyebrow">
+            Operations overview
+          </p>
 
           <h1>Logistics Intelligence</h1>
 
           <p className="subtitle">
-            Monitor delivery performance, shipment risk,
-            inventory and logistics costs.
+            Monitor delivery performance, shipment
+            risk, inventory and logistics costs.
           </p>
         </div>
 
@@ -209,7 +240,10 @@ export default function Logistics() {
 
       <div className="kpis logistics-kpis">
         {kpis.map(([label, value]) => (
-          <Card key={label} className="kpi-card">
+          <Card
+            key={label}
+            className="kpi-card"
+          >
             <small>{label}</small>
             <strong>{value}</strong>
           </Card>
@@ -239,15 +273,7 @@ export default function Logistics() {
           <Chart
             type="bar"
             data={delayReasonsData}
-            options={{
-              ...chartOptions,
-              indexAxis: "y",
-              scales: {
-                x: {
-                  beginAtZero: true,
-                },
-              },
-            }}
+            options={horizontalBarOptions}
             className="chart"
           />
         </Card>
@@ -256,15 +282,7 @@ export default function Logistics() {
           <Chart
             type="bar"
             data={topCustomersData}
-            options={{
-              ...chartOptions,
-              indexAxis: "y",
-              scales: {
-                x: {
-                  beginAtZero: true,
-                },
-              },
-            }}
+            options={horizontalBarOptions}
             className="chart"
           />
         </Card>
@@ -279,10 +297,13 @@ export default function Logistics() {
         </Card>
       </div>
 
-      <Card title="Management insights" className="insights-card">
+      <Card
+        title="Management insights"
+        className="insights-card"
+      >
         <div className="insight-list">
           <div className="insight-item">
-            <span className="insight-dot green"></span>
+            <span className="insight-dot green" />
             <p>
               On-time delivery is currently{" "}
               <strong>
@@ -293,7 +314,7 @@ export default function Logistics() {
           </div>
 
           <div className="insight-item">
-            <span className="insight-dot orange"></span>
+            <span className="insight-dot orange" />
             <p>
               Delayed shipments represent{" "}
               <strong>
@@ -304,27 +325,28 @@ export default function Logistics() {
           </div>
 
           <div className="insight-item">
-            <span className="insight-dot blue"></span>
+            <span className="insight-dot blue" />
             <p>
-              There are{" "}
               <strong>
-                {dashboard.kpis.at_risk_shipments}
+                {dashboard.kpis.open_shipments}
               </strong>{" "}
-              shipments currently in transit.
+              shipments are currently open or
+              in transit.
             </p>
           </div>
 
           <div className="insight-item">
-            <span className="insight-dot red"></span>
+            <span className="insight-dot red" />
             <p>
               <strong>
                 {dashboard.kpis.low_stock_items}
               </strong>{" "}
-              products are below their reorder level.
+              products are below their reorder
+              level.
             </p>
           </div>
         </div>
       </Card>
-    </>
+    </div>
   );
 }

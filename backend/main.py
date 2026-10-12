@@ -1,15 +1,13 @@
 from pathlib import Path
-from typing import Any
+import sqlite3
 
 import pandas as pd
 import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sales_demo_router import router as sales_router
 
 
 app = FastAPI(title="Company Brain API")
-app.include_router(sales_router)
 
 
 # --------------------------------------------------
@@ -29,7 +27,7 @@ app.add_middleware(
 
 
 # --------------------------------------------------
-# DATA FOLDERS
+# PATHS
 # --------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -39,33 +37,23 @@ LOGISTICS_DIR = DATA_DIR / "logistics"
 SALES_DIR = DATA_DIR / "sales"
 MANUFACTURING_DIR = DATA_DIR / "manufacturing"
 
+SALES_BASE = SALES_DIR / "Company_Brain_Sales_Demo"
+SALES_DB = SALES_BASE / "data" / "company_brain_sales.sqlite"
+
 
 # --------------------------------------------------
-# GENERAL HELPERS
+# GENERAL DATA HELPERS
 # --------------------------------------------------
-
-def clean_value(value: Any) -> Any:
-    """Convert pandas values into JSON-compatible values."""
-    if pd.isna(value):
-        return None
-
-    if hasattr(value, "item"):
-        try:
-            return value.item()
-        except Exception:
-            pass
-
-    return value
-
 
 def read_table(file_path: Path) -> pd.DataFrame:
-    """Read CSV or Excel files."""
     if not file_path.exists():
-        raise FileNotFoundError(f"File not found: {file_path}")
+        raise FileNotFoundError(
+            f"File not found: {file_path}"
+        )
 
-    suffix = file_path.suffix.lower()
+    extension = file_path.suffix.lower()
 
-    if suffix == ".csv":
+    if extension == ".csv":
         return pd.read_csv(
             file_path,
             sep=None,
@@ -73,119 +61,73 @@ def read_table(file_path: Path) -> pd.DataFrame:
             encoding="utf-8-sig",
         )
 
-    if suffix in [".xlsx", ".xls"]:
+    if extension in [".xlsx", ".xls"]:
         return pd.read_excel(file_path)
 
-    raise ValueError(f"Unsupported file type: {suffix}")
+    raise ValueError(
+        f"Unsupported file type: {extension}"
+    )
 
 
-def find_file(folder: Path, filename: str) -> Path:
-    """Find a file recursively inside a department folder."""
-    matches = list(folder.rglob(filename))
-
-    if not matches:
-        raise HTTPException(
-            status_code=404,
-            detail=f"{filename} was not found in {folder}",
-        )
-
-    return matches[0]
-
-
-def read_department_file(
-    department: str,
+def read_csv_from_folder(
+    folder: Path,
     filename: str,
 ) -> pd.DataFrame:
-    """Read a file from logistics, sales, or manufacturing."""
-    department_folder = DATA_DIR / department
+    file_path = folder / filename
 
-    if not department_folder.exists():
+    if not file_path.exists():
         raise HTTPException(
             status_code=404,
-            detail=f"Department folder not found: {department}",
+            detail=f"Missing file: {file_path}",
         )
+
+    return pd.read_csv(
+        file_path,
+        sep=None,
+        engine="python",
+        encoding="utf-8-sig",
+    )
+
+
+def numeric_column(
+    dataframe: pd.DataFrame,
+    column: str,
+) -> pd.Series:
+    if column not in dataframe.columns:
+        return pd.Series(
+            0,
+            index=dataframe.index,
+        )
+
+    return pd.to_numeric(
+        dataframe[column],
+        errors="coerce",
+    ).fillna(0)
+
+
+def sales_query(sql: str):
+    if not SALES_DB.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "Sales database not found: "
+                f"{SALES_DB}"
+            ),
+        )
+
+    connection = sqlite3.connect(
+        f"file:{SALES_DB}?mode=ro",
+        uri=True,
+    )
+
+    connection.row_factory = sqlite3.Row
 
     try:
-        file_path = find_file(department_folder, filename)
-        return read_table(file_path)
+        rows = connection.execute(sql).fetchall()
+        return [dict(row) for row in rows]
 
-    except Exception as error:
-        raise HTTPException(
-            status_code=404,
-            detail=str(error),
-        )
-
-
-def get_all_data_files():
-    """List every file inside the complete data folder."""
-    if not DATA_DIR.exists():
-        return []
-
-    result = []
-
-    for file_path in DATA_DIR.rglob("*"):
-        if file_path.is_file():
-            relative_path = file_path.relative_to(DATA_DIR)
-            parts = relative_path.parts
-
-            department = parts[0] if len(parts) > 1 else "shared"
-
-            result.append(
-                {
-                    "department": department,
-                    "filename": file_path.name,
-                    "relative_path": str(relative_path),
-                    "extension": file_path.suffix.lower(),
-                    "size_bytes": file_path.stat().st_size,
-                }
-            )
-
-    return result
-
-
-def create_data_context(max_rows: int = 5):
-    """
-    Create a small context from all CSV and Excel files.
-    This allows the local AI to understand the complete company data folder.
-    """
-    context = []
-
-    for file_info in get_all_data_files():
-        extension = file_info["extension"]
-
-        if extension not in [".csv", ".xlsx", ".xls"]:
-            continue
-
-        file_path = DATA_DIR / file_info["relative_path"]
-
-        try:
-            dataframe = read_table(file_path)
-
-            preview = dataframe.head(max_rows).where(
-                pd.notna(dataframe.head(max_rows)),
-                None,
-            )
-
-            context.append(
-                {
-                    "department": file_info["department"],
-                    "file": file_info["relative_path"],
-                    "columns": dataframe.columns.tolist(),
-                    "row_count": int(len(dataframe)),
-                    "sample_rows": preview.to_dict(orient="records"),
-                }
-            )
-
-        except Exception as error:
-            context.append(
-                {
-                    "department": file_info["department"],
-                    "file": file_info["relative_path"],
-                    "error": str(error),
-                }
-            )
-
-    return context
+    finally:
+        connection.close()
 
 
 # --------------------------------------------------
@@ -197,33 +139,12 @@ def home():
     return {
         "message": "Company Brain backend is running",
         "data_folder": str(DATA_DIR),
-        "available_files": len(get_all_data_files()),
-        "departments": [
-            "logistics",
-            "sales",
-            "manufacturing",
+        "sales_database": str(SALES_DB),
+        "endpoints": [
+            "/logistics/dashboard",
+            "/sales/kpis",
+            "/ask",
         ],
-    }
-
-
-# --------------------------------------------------
-# ALL DATA
-# --------------------------------------------------
-
-@app.get("/data/files")
-def data_files():
-    """Show every file connected to Company Brain."""
-    return {
-        "data_folder": str(DATA_DIR),
-        "files": get_all_data_files(),
-    }
-
-
-@app.get("/data/summary")
-def data_summary():
-    """Show a summary of all supported data files."""
-    return {
-        "departments": create_data_context(max_rows=3),
     }
 
 
@@ -233,32 +154,58 @@ def data_summary():
 
 @app.get("/logistics/dashboard")
 def logistics_dashboard():
-    try:
-        orders = read_department_file("logistics", "orders.csv")
-        deliveries = read_department_file("logistics", "deliveries.csv")
-        inventory = read_department_file("logistics", "inventory.csv")
-    except HTTPException:
-        raise
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
+    orders = read_csv_from_folder(
+        LOGISTICS_DIR,
+        "orders.csv",
+    )
+
+    deliveries = read_csv_from_folder(
+        LOGISTICS_DIR,
+        "deliveries.csv",
+    )
+
+    inventory = read_csv_from_folder(
+        LOGISTICS_DIR,
+        "inventory.csv",
+    )
+
+    customers = read_csv_from_folder(
+        LOGISTICS_DIR,
+        "customers.csv",
+    )
+
+    transport_costs = read_csv_from_folder(
+        LOGISTICS_DIR,
+        "transport_costs.csv",
+    )
 
     orders.columns = orders.columns.str.strip()
     deliveries.columns = deliveries.columns.str.strip()
     inventory.columns = inventory.columns.str.strip()
+    customers.columns = customers.columns.str.strip()
+    transport_costs.columns = (
+        transport_costs.columns.str.strip()
+    )
 
-    delivery_status_column = "delivery_status"
-
-    if delivery_status_column not in deliveries.columns:
+    if "delivery_status" not in deliveries.columns:
         raise HTTPException(
             status_code=500,
-            detail="deliveries.csv must contain delivery_status",
+            detail=(
+                "deliveries.csv must contain "
+                "delivery_status"
+            ),
         )
 
     deliveries["status_clean"] = (
-        deliveries[delivery_status_column]
+        deliveries["delivery_status"]
         .astype(str)
         .str.strip()
         .str.lower()
+    )
+
+    deliveries["delay_number"] = numeric_column(
+        deliveries,
+        "delay_days",
     )
 
     delivered = deliveries[
@@ -269,226 +216,289 @@ def logistics_dashboard():
         deliveries["status_clean"] == "delayed"
     ]
 
-    in_transit = deliveries[
+    open_shipments = deliveries[
         deliveries["status_clean"].isin(
-            ["in transit", "in_transit", "at risk", "at-risk"]
+            [
+                "in transit",
+                "in_transit",
+                "at risk",
+                "at-risk",
+            ]
         )
     ]
 
-    if "delay_days" in deliveries.columns:
-        delay_days = pd.to_numeric(
-            deliveries["delay_days"],
-            errors="coerce",
-        ).fillna(0)
-    else:
-        delay_days = pd.Series(0, index=deliveries.index)
-
-    delivered_delay_days = delay_days.loc[delivered.index]
-
-    on_time_count = int((delivered_delay_days <= 0).sum())
+    on_time_deliveries = delivered[
+        delivered["delay_number"] <= 0
+    ]
 
     on_time_rate = (
-        on_time_count / len(delivered) * 100
+        len(on_time_deliveries)
+        / len(delivered)
+        * 100
         if len(delivered) > 0
         else 0
     )
 
     delayed_rate = (
-        len(delayed) / len(deliveries) * 100
+        len(delayed)
+        / len(deliveries)
+        * 100
         if len(deliveries) > 0
         else 0
     )
 
     at_risk_rate = (
-        len(in_transit) / len(deliveries) * 100
+        len(open_shipments)
+        / len(deliveries)
+        * 100
         if len(deliveries) > 0
         else 0
     )
 
+    average_lead_time = float(
+        deliveries["delay_number"].mean()
+    )
+
+    # Low stock
     if "stock_status" in inventory.columns:
         stock_status = (
             inventory["stock_status"]
             .astype(str)
-            .str.strip()
             .str.lower()
+            .str.strip()
         )
 
         low_stock_count = int(
-            stock_status.isin(["low stock", "low_stock", "critical"]).sum()
+            stock_status.isin(
+                [
+                    "low stock",
+                    "low_stock",
+                    "critical",
+                ]
+            ).sum()
         )
     else:
         low_stock_count = 0
 
-    if "delay_days" in deliveries.columns:
-        average_lead_time = float(
-            pd.to_numeric(
-                deliveries["delay_days"],
-                errors="coerce",
+    # Transport cost
+    transport_cost = 0
+
+    possible_cost_columns = [
+        "transport_cost",
+        "transport_cost_eur",
+        "cost_eur",
+        "total_cost_eur",
+        "cost",
+    ]
+
+    for column in possible_cost_columns:
+        if column in transport_costs.columns:
+            transport_cost = float(
+                numeric_column(
+                    transport_costs,
+                    column,
+                ).sum()
             )
-            .fillna(0)
-            .mean()
-        )
-    else:
-        average_lead_time = 0
+            break
 
     # Delay reasons
     if "delay_reason" in orders.columns:
-        delay_reasons = (
+        reasons = (
             orders["delay_reason"]
             .fillna("")
             .astype(str)
             .str.strip()
         )
 
-        delay_reasons = delay_reasons[delay_reasons != ""]
-        delay_reason_counts = delay_reasons.value_counts().head(5)
+        reasons = reasons[reasons != ""]
 
-        delay_reason_labels = delay_reason_counts.index.tolist()
-        delay_reason_values = [
-            int(value) for value in delay_reason_counts.tolist()
-        ]
+        reason_counts = (
+            reasons.value_counts()
+            .head(5)
+        )
+
+        delay_reasons = {
+            "labels": reason_counts.index.tolist(),
+            "values": [
+                int(value)
+                for value in reason_counts.tolist()
+            ],
+        }
     else:
-        delay_reason_labels = []
-        delay_reason_values = []
+        delay_reasons = {
+            "labels": [],
+            "values": [],
+        }
 
-    # Delayed customers
-    top_customer_labels = []
-    top_customer_values = []
+    # Customers with most delayed deliveries
+    customer_delay_data = {
+        "labels": [],
+        "values": [],
+    }
 
     if (
         "order_id" in orders.columns
-        and "order_id" in deliveries.columns
         and "customer_id" in orders.columns
+        and "order_id" in deliveries.columns
+        and "customer_id" in customers.columns
     ):
         delayed_orders = deliveries[
             deliveries["status_clean"] == "delayed"
         ]
 
         delayed_orders = delayed_orders.merge(
-            orders[["order_id", "customer_id"]],
+            orders[
+                [
+                    "order_id",
+                    "customer_id",
+                ]
+            ],
             on="order_id",
             how="left",
         )
 
-        try:
-            customers = read_department_file(
-                "logistics",
-                "customers.csv",
-            )
+        customer_name_column = (
+            "customer_name"
+            if "customer_name" in customers.columns
+            else "customer_id"
+        )
 
-            if "customer_id" in customers.columns:
-                customer_name_column = (
-                    "customer_name"
-                    if "customer_name" in customers.columns
-                    else "customer_id"
-                )
-
-                delayed_orders = delayed_orders.merge(
-                    customers[
-                        ["customer_id", customer_name_column]
-                    ],
-                    on="customer_id",
-                    how="left",
-                )
-
-                customer_counts = (
-                    delayed_orders[customer_name_column]
-                    .fillna("Unknown customer")
-                    .value_counts()
-                    .head(5)
-                )
-
-                top_customer_labels = customer_counts.index.tolist()
-                top_customer_values = [
-                    int(value)
-                    for value in customer_counts.tolist()
+        delayed_orders = delayed_orders.merge(
+            customers[
+                [
+                    "customer_id",
+                    customer_name_column,
                 ]
+            ],
+            on="customer_id",
+            how="left",
+        )
 
-        except Exception:
-            pass
+        customer_counts = (
+            delayed_orders[
+                customer_name_column
+            ]
+            .fillna("Unknown customer")
+            .value_counts()
+            .head(5)
+        )
 
-    # Monthly delivery data
-    monthly_labels = []
-    monthly_on_time = []
-    monthly_delayed = []
+        customer_delay_data = {
+            "labels": customer_counts.index.tolist(),
+            "values": [
+                int(value)
+                for value in customer_counts.tolist()
+            ],
+        }
+
+    # Monthly delivery performance
+    monthly_delivery = {
+        "labels": [],
+        "on_time": [],
+        "delayed": [],
+    }
 
     date_column = None
 
-    for possible_column in [
+    for column in [
         "delivery_date",
         "actual_delivery_date",
         "expected_delivery_date",
         "date",
     ]:
-        if possible_column in deliveries.columns:
-            date_column = possible_column
+        if column in deliveries.columns:
+            date_column = column
             break
 
     if date_column:
-        dates = pd.to_datetime(
-            deliveries[date_column],
+        monthly = deliveries.copy()
+
+        monthly["date_clean"] = pd.to_datetime(
+            monthly[date_column],
             errors="coerce",
         )
 
-        monthly_data = deliveries.copy()
-        monthly_data["month"] = dates.dt.strftime("%b")
+        monthly = monthly.dropna(
+            subset=["date_clean"]
+        )
 
-        valid_months = monthly_data.dropna(subset=["month"])
+        monthly["month"] = (
+            monthly["date_clean"]
+            .dt.to_period("M")
+            .astype(str)
+        )
 
-        if not valid_months.empty:
-            month_order = [
-                "Jan",
-                "Feb",
-                "Mar",
-                "Apr",
-                "May",
-                "Jun",
-                "Jul",
-                "Aug",
-                "Sep",
-                "Oct",
-                "Nov",
-                "Dec",
+        for month, group in monthly.groupby(
+            "month"
+        ):
+            delivered_group = group[
+                group["status_clean"]
+                == "delivered"
             ]
 
-            grouped = (
-                valid_months.groupby(
-                    ["month", "status_clean"]
+            delayed_group = group[
+                group["status_clean"]
+                == "delayed"
+            ]
+
+            if len(delivered_group) > 0:
+                on_time_percentage = (
+                    (
+                        delivered_group[
+                            "delay_number"
+                        ]
+                        <= 0
+                    ).sum()
+                    / len(delivered_group)
+                    * 100
                 )
-                .size()
-                .unstack(fill_value=0)
+            else:
+                on_time_percentage = 0
+
+            delayed_percentage = (
+                len(delayed_group)
+                / len(group)
+                * 100
+                if len(group) > 0
+                else 0
             )
 
-            used_months = [
-                month for month in month_order
-                if month in grouped.index
-            ]
+            monthly_delivery["labels"].append(
+                month
+            )
 
-            monthly_labels = used_months
+            monthly_delivery["on_time"].append(
+                round(on_time_percentage, 1)
+            )
 
-            monthly_on_time = [
-                int(
-                    grouped.loc[month].get("delivered", 0)
-                )
-                for month in used_months
-            ]
-
-            monthly_delayed = [
-                int(
-                    grouped.loc[month].get("delayed", 0)
-                )
-                for month in used_months
-            ]
+            monthly_delivery["delayed"].append(
+                round(delayed_percentage, 1)
+            )
 
     return {
         "kpis": {
-            "on_time_delivery": f"{on_time_rate:.1f}%",
-            "delayed_shipments": f"{delayed_rate:.1f}%",
-            "at_risk_shipments": f"{at_risk_rate:.1f}%",
-            "open_shipments": str(len(in_transit)),
-            "average_lead_time": f"{average_lead_time:.1f} days",
+            "on_time_delivery": (
+                f"{on_time_rate:.1f}%"
+            ),
+            "delayed_shipments": (
+                f"{delayed_rate:.1f}%"
+            ),
+            "at_risk_shipments": (
+                f"{at_risk_rate:.1f}%"
+            ),
+            "open_shipments": str(
+                len(open_shipments)
+            ),
+            "average_lead_time": (
+                f"{average_lead_time:.1f} days"
+            ),
             "total_orders": f"{len(orders):,}",
-            "low_stock_items": str(low_stock_count),
+            "transport_cost": (
+                f"€{transport_cost:,.0f}"
+            ),
+            "low_stock_items": str(
+                low_stock_count
+            ),
         },
         "delivery_status": {
             "labels": [
@@ -509,78 +519,221 @@ def logistics_dashboard():
             ],
             "values": [
                 low_stock_count,
-                max(len(inventory) - low_stock_count, 0),
+                max(
+                    len(inventory)
+                    - low_stock_count,
+                    0,
+                ),
             ],
         },
-        "delay_reasons": {
-            "labels": delay_reason_labels,
-            "values": delay_reason_values,
+        "monthly_delivery": monthly_delivery,
+        "delay_reasons": delay_reasons,
+        "top_delayed_customers": (
+            customer_delay_data
+        ),
+    }
+
+
+# --------------------------------------------------
+# SALES KPI ENDPOINT
+# --------------------------------------------------
+
+@app.get("/sales/kpis")
+def sales_kpis():
+    return {
+        "monthly_invoiced": {
+            "rows": sales_query(
+                """
+                SELECT
+                    substr(invoice_date, 1, 7)
+                    AS month,
+                    ROUND(SUM(net_eur), 2)
+                    AS invoiced_net_eur
+                FROM invoices
+                GROUP BY 1
+                ORDER BY 1
+                """
+            ),
+            "source": "invoices",
+            "as_of": "2026-09-30",
         },
-        "top_delayed_customers": {
-            "labels": top_customer_labels,
-            "values": top_customer_values,
+        "monthly_bookings": {
+            "rows": sales_query(
+                """
+                SELECT
+                    substr(order_date, 1, 7)
+                    AS month,
+                    ROUND(SUM(order_net_eur), 2)
+                    AS booked_net_eur
+                FROM orders
+                GROUP BY 1
+                ORDER BY 1
+                """
+            ),
+            "source": "orders",
         },
-        "monthly_delivery": {
-            "labels": monthly_labels,
-            "on_time": monthly_on_time,
-            "delayed": monthly_delayed,
+        "segment_sales": {
+            "rows": sales_query(
+                """
+                SELECT
+                    c.segment,
+                    COUNT(*) AS invoice_count,
+                    ROUND(SUM(i.net_eur), 2)
+                    AS invoiced_net_eur
+                FROM invoices i
+                JOIN customers c
+                    ON i.customer_id =
+                       c.customer_id
+                GROUP BY c.segment
+                ORDER BY invoiced_net_eur DESC
+                """
+            ),
+            "source": "invoices and customers",
+        },
+        "top_customers": {
+            "rows": sales_query(
+                """
+                SELECT
+                    i.customer_id,
+                    c.customer_name,
+                    ROUND(SUM(i.net_eur), 2)
+                    AS invoiced_net_eur
+                FROM invoices i
+                JOIN customers c
+                    ON i.customer_id =
+                       c.customer_id
+                GROUP BY
+                    i.customer_id,
+                    c.customer_name
+                ORDER BY invoiced_net_eur DESC
+                LIMIT 10
+                """
+            ),
+            "source": "invoices and customers",
+        },
+        "quote_conversion": {
+            "rows": sales_query(
+                """
+                SELECT
+                    status,
+                    COUNT(*) AS quote_count
+                FROM quotes
+                GROUP BY status
+                ORDER BY status
+                """
+            ),
+            "source": "quotes",
+        },
+        "overdue": {
+            "rows": sales_query(
+                """
+                SELECT
+                    COUNT(*) AS invoice_count,
+                    ROUND(SUM(balance_eur), 2)
+                    AS overdue_balance_eur
+                FROM invoices
+                WHERE status_asof_2026_09_30
+                    = 'Overdue'
+                """
+            ),
+            "source": "invoices",
+            "as_of": "2026-09-30",
+        },
+        "product_margin": {
+            "rows": sales_query(
+                """
+                SELECT
+                    p.family,
+                    ROUND(
+                        SUM(ol.line_net_eur),
+                        2
+                    ) AS delivered_net_eur,
+                    ROUND(
+                        SUM(
+                            ol.line_net_eur
+                            - ol.line_standard_cost_eur
+                        ),
+                        2
+                    ) AS standard_margin_eur
+                FROM order_lines ol
+                JOIN orders o
+                    ON ol.order_id = o.order_id
+                JOIN products p
+                    ON ol.sku = p.sku
+                WHERE o.status = 'Delivered'
+                GROUP BY p.family
+                ORDER BY standard_margin_eur DESC
+                """
+            ),
+            "source": "delivered order lines",
         },
     }
 
 
 # --------------------------------------------------
-# COMPANY BRAIN AI
+# CENTRAL OLLAMA AI
 # --------------------------------------------------
 
 @app.post("/ask")
 def ask_company_brain(payload: dict):
-    question = str(payload.get("question", "")).strip()
+    question = str(
+        payload.get("question", "")
+    ).strip()
 
     if not question:
         raise HTTPException(
             status_code=400,
-            detail="Please provide a question.",
+            detail="Question is required.",
         )
 
     try:
-        logistics_data = logistics_dashboard()
-    except Exception:
+        logistics_data = (
+            logistics_dashboard()
+        )
+    except Exception as error:
         logistics_data = {
-            "message": "Logistics dashboard data unavailable."
+            "error": str(error),
         }
 
-    all_company_data = create_data_context(max_rows=5)
+    try:
+        sales_data = sales_kpis()
+    except Exception as error:
+        sales_data = {
+            "error": str(error),
+        }
 
     prompt = f"""
-You are Company Brain, a local company data analyst.
+You are Company Brain, a private company
+data analyst.
 
-Answer only using the company data provided below.
+Use only the logistics and sales data below.
 
 Rules:
 - Be short and precise.
-- Use a maximum of 5 bullet points.
-- Use exact numbers when available.
-- Do not invent data.
-- Do not use general internet knowledge.
-- If the answer is not available, say:
-  "This information is not available in the company data."
-- Mention the relevant department when useful.
+- Maximum five bullet points.
+- Use exact numbers.
+- Do not invent information.
+- Do not use internet knowledge.
+- Mention the department.
+- If unavailable, say:
+  "This information is not available
+  in the company data."
 
 Question:
 {question}
 
-Logistics dashboard:
+Logistics data:
 {logistics_data}
 
-Company data files:
-{all_company_data}
+Sales data:
+{sales_data}
 
 Answer:
 """
 
     try:
         response = requests.post(
-            "http://localhost:11434/api/generate",
+            "http://127.0.0.1:11434/api/generate",
             json={
                 "model": "llama3.2",
                 "prompt": prompt,
@@ -590,20 +743,21 @@ Answer:
         )
 
         response.raise_for_status()
-        result = response.json()
 
         return {
-            "answer": result.get(
+            "answer": response.json()
+            .get(
                 "response",
                 "No answer generated.",
-            ).strip()
+            )
+            .strip()
         }
 
     except requests.exceptions.ConnectionError:
         raise HTTPException(
             status_code=503,
             detail=(
-                "Ollama is not running. Start it with: "
+                "Ollama is not running. Use: "
                 "ollama run llama3.2"
             ),
         )
@@ -617,5 +771,5 @@ Answer:
     except Exception as error:
         raise HTTPException(
             status_code=500,
-            detail=f"AI request failed: {str(error)}",
+            detail=str(error),
         )
